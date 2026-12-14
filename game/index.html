@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledger of the Lake — a seven-day fishing contest</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#bfe3ea;font-family:Georgia,'Times New Roman',serif;color:#20313a}
+  #scene{position:fixed;inset:0;display:block}
+  .panel{position:fixed;background:linear-gradient(160deg,rgba(255,250,232,.96),rgba(246,236,205,.94));border:2px solid #33555c;border-radius:10px;box-shadow:0 6px 22px rgba(20,50,60,.35),inset 0 0 0 3px rgba(255,255,255,.45);padding:10px 12px;z-index:5}
+  .panel h2{margin:0 0 6px;font-size:15px;letter-spacing:.14em;color:#14535e;border-bottom:2px solid #c8a24a;padding-bottom:4px}
+  .panel h2 span{float:right;color:#8a6a1f;letter-spacing:0}
+  /* ---- top bar ---- */
+  #topbar{position:fixed;top:0;left:0;right:0;height:66px;z-index:6;display:flex;align-items:center;gap:18px;padding:6px 16px;background:linear-gradient(180deg,rgba(24,58,66,.94),rgba(24,58,66,.86));color:#fdf6dd;border-bottom:3px solid #c8a24a;box-shadow:0 4px 18px rgba(0,0,0,.3)}
+  #title{line-height:1}
+  #title .big{font-size:27px;font-weight:900;letter-spacing:.06em;color:#ffe9a8;text-shadow:0 2px 0 #7a5a12}
+  #title .sub{font-size:10.5px;letter-spacing:.22em;color:#bfe3ea;margin-top:2px}
+  .stat{text-align:center;min-width:74px}
+  .stat .k{font-size:9.5px;letter-spacing:.2em;color:#9fd0d8}
+  .stat .v{font-size:20px;font-weight:900;color:#fff}
+  .stat .v small{font-size:11px;color:#ffe9a8}
+  #race{flex:1;min-width:180px}
+  #race .k{font-size:9.5px;letter-spacing:.2em;color:#9fd0d8;display:flex;justify-content:space-between}
+  #race .k b{color:#ffe9a8}
+  #racebar{height:14px;background:#0e2c33;border:1px solid #c8a24a;border-radius:7px;overflow:hidden;position:relative;margin-top:3px}
+  #racefill{height:100%;width:0%;background:linear-gradient(90deg,#2ea6a0,#ffd75e);transition:width .5s}
+  #racemark{position:absolute;top:-2px;bottom:-2px;width:3px;background:#ff7a59}
+  /* ---- side panels ---- */
+  #ledger{left:12px;top:78px;width:252px;max-height:calc(100% - 140px);overflow:hidden}
+  #ledger .rows{font-size:12.5px;line-height:1.5}
+  #ledger .row{display:flex;justify-content:space-between;border-bottom:1px dotted #b9a678;padding:1px 2px}
+  #ledger .row.new{background:#ffe9a8;border-radius:4px;font-weight:900}
+  #ledger .row .no{color:#8a6a1f;font-weight:700}
+  #ledger .tot{margin-top:7px;font-size:13px}
+  #ledger .tot div{display:flex;justify-content:space-between}
+  #ledger .tot b{color:#14535e}
+  #ledger .note{font-size:11px;font-style:italic;color:#6b5a33;margin-top:6px;line-height:1.35}
+  #shop{right:12px;top:78px;width:258px}
+  .item{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 6px;border:1px solid #d8c690;border-radius:7px;margin-bottom:5px;background:rgba(255,255,255,.5);cursor:pointer;font-size:12.5px}
+  .item:hover{background:#fff3cf}
+  .item.owned{border-color:#2ea6a0;background:#e2f4ef}
+  .item.equipped{outline:2px solid #c8a24a;background:#fff0bd}
+  .item .nm{font-weight:900;color:#14535e}
+  .item .ds{font-size:10.5px;color:#6b5a33;line-height:1.25}
+  .item .pr{font-weight:900;color:#8a6a1f;white-space:nowrap;text-align:right}
+  .item .pr small{display:block;color:#14535e;font-size:9.5px;letter-spacing:.08em}
+  #shop .sect{font-size:10px;letter-spacing:.2em;color:#8a6a1f;margin:7px 0 4px;font-weight:900}
+  /* ---- bottom bar ---- */
+  #bottombar{position:fixed;left:0;right:0;bottom:0;height:42px;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 16px;background:linear-gradient(0deg,rgba(24,58,66,.95),rgba(24,58,66,.85));color:#e8f4f2;border-top:3px solid #c8a24a;font-size:12.5px}
+  #bottombar b{color:#ffe9a8}
+  #counts{letter-spacing:.08em;color:#bfe3ea;white-space:nowrap}
+  /* ---- centre prompt + meters ---- */
+  #prompt{position:fixed;left:50%;bottom:126px;transform:translateX(-50%);z-index:7;text-align:center;pointer-events:none}
+  #prompt .main{font-size:30px;font-weight:900;color:#fff;text-shadow:0 2px 0 #14535e,0 4px 14px rgba(0,0,0,.45);letter-spacing:.03em}
+  #prompt .sub{font-size:14px;color:#fff8dc;text-shadow:0 1px 6px rgba(0,0,0,.6);margin-top:2px}
+  #meterwrap{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);width:470px;z-index:7;text-align:center}
+  #meterlabel{font-size:10.5px;letter-spacing:.2em;white-space:nowrap;font-weight:900;color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.7)}
+  #meter{height:18px;background:rgba(14,44,51,.75);border:2px solid #fdf6dd;border-radius:9px;overflow:hidden;margin-top:3px;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+  #meterfill{height:100%;width:0%;background:linear-gradient(90deg,#2ea6a0,#ffd75e 65%,#ff5a3c)}
+  #metersweet{position:relative;height:0}
+  #metersweet i{position:absolute;top:-18px;height:18px;background:rgba(255,255,255,.35);border-left:2px dashed #fff;border-right:2px dashed #fff}
+  /* ---- catch card / overlays ---- */
+  .overlay{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:rgba(16,42,50,.28)}
+  .card{width:430px;background:linear-gradient(165deg,#fffaf0,#f3e5bd);border:3px solid #33555c;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 0 0 4px #fff8; padding:18px 24px;text-align:center;transform:rotate(-1deg)}
+  .card .stamp{display:inline-block;border:2.5px solid #b03a2e;color:#b03a2e;font-weight:900;letter-spacing:.18em;padding:2px 12px;border-radius:5px;transform:rotate(2deg);font-size:13px}
+  .card h1{margin:6px 0 0;font-size:38px;color:#14535e;line-height:1.05}
+  .card .latin{font-style:italic;color:#8a6a1f;font-size:14px}
+  .card .fishart{margin:8px auto 2px}
+  .card .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}
+  .card .cell{background:#fff9;border:1px solid #d8c690;border-radius:8px;padding:7px 2px}
+  .card .cell .k{font-size:9.5px;letter-spacing:.18em;color:#8a6a1f}
+  .card .cell .v{font-size:21px;font-weight:900;color:#20313a}
+  .card .worth{font-size:17px}
+  .card .worth b{font-size:30px;color:#14535e}
+  .card .hint{font-size:12.5px;color:#6b5a33;margin-top:8px}
+  .hidden{display:none!important}
+  /* ---- species book ---- */
+  #book{right:282px;top:78px;width:408px;z-index:8}
+  #book .grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  .sp{display:flex;gap:8px;align-items:center;border:1px solid #d8c690;border-radius:7px;padding:5px 7px;background:rgba(255,255,255,.55);font-size:12px}
+  .sp .dot{width:26px;height:16px;border-radius:50% 60% 60% 50%;flex:none;box-shadow:inset -6px 0 0 rgba(0,0,0,.18)}
+  .sp .nm{font-weight:900;color:#14535e;line-height:1.1}
+  .sp .meta{font-size:10.5px;color:#6b5a33}
+  .sp .ct{margin-left:auto;font-weight:900;color:#8a6a1f;text-align:right;white-space:nowrap}
+  .sp.unknown{opacity:.55}
+  #toast{position:fixed;left:50%;top:82px;transform:translateX(-50%);z-index:10;background:#14535e;color:#ffe9a8;font-weight:900;padding:8px 20px;border-radius:20px;border:2px solid #c8a24a;box-shadow:0 6px 18px rgba(0,0,0,.35);font-size:15px}
+  #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  kbd{background:#fdf6dd;color:#14535e;border-radius:4px;padding:0 6px;font-family:inherit;font-weight:900;border:1px solid #c8a24a}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Ledger of the Lake: a 3D fishing game on a mountain lake"></canvas>
+
+<header id="topbar">
+  <div id="title"><div class="big">LEDGER OF THE LAKE</div><div class="sub">SEVEN DAYS · ONE LAKE · OLD MARTA'S TOTAL TO BEAT</div></div>
+  <div class="stat"><div class="k">DAY</div><div class="v" id="st-day">1 <small>OF 7</small></div></div>
+  <div class="stat"><div class="k">TIME</div><div class="v" id="st-clock">06:10</div></div>
+  <div class="stat"><div class="k">WEATHER</div><div class="v" id="st-weather" style="font-size:15px;padding-top:4px">Golden Calm</div></div>
+  <div class="stat"><div class="k">COINS</div><div class="v" id="st-coins">120</div></div>
+  <div id="race">
+    <div class="k"><span>YOUR LEDGER <b id="race-you">0</b></span><span>OLD MARTA <b id="race-marta">2,900</b></span></div>
+    <div id="racebar"><div id="racefill"></div><div id="racemark" style="left:100%"></div></div>
+  </div>
+</header>
+
+<aside class="panel" id="ledger">
+  <h2>THE LEDGER <span id="ledger-count">0 entries</span></h2>
+  <div class="rows" id="ledger-rows"></div>
+  <div class="tot">
+    <div><span>Today's catch</span><b id="tot-today">0 coins</b></div>
+    <div><span>Seven-day total</span><b id="tot-all">0 / 2,900</b></div>
+    <div><span>Best fish</span><b id="tot-best">—</b></div>
+  </div>
+  <div class="note" id="ledger-note">The lake writes down every fish. Marta's book closed at 2,900 — beat it before the ice comes.</div>
+</aside>
+
+<aside class="panel" id="shop">
+  <h2>TACKLE SHOP <span id="shop-coins">120 coins</span></h2>
+  <div class="sect">LURES — CLICK OR KEYS 1–4</div>
+  <div id="shop-lures"></div>
+  <div class="sect">RODS — KEYS 5–7</div>
+  <div id="shop-rods"></div>
+</aside>
+
+<aside class="panel hidden" id="book">
+  <h2>SPECIES BOOK <span id="book-count">0 / 12 found</span></h2>
+  <div class="grid" id="book-grid"></div>
+  <div class="note" style="font-size:11px;font-style:italic;color:#6b5a33;margin-top:6px">Deep water, dusk and rain wake the rare ones. Press B to close.</div>
+</aside>
+
+<div id="prompt"><div class="main" id="prompt-main"></div><div class="sub" id="prompt-sub"></div></div>
+<div id="meterwrap" class="hidden">
+  <div id="meterlabel">CAST POWER</div>
+  <div id="meter"><div id="meterfill"></div></div>
+  <div id="metersweet"><i id="sweetzone" style="left:62%;width:22%"></i></div>
+</div>
+<div id="toast" class="hidden"></div>
+
+<div class="overlay hidden" id="cardwrap"><div class="card" id="card"></div></div>
+<div class="overlay hidden" id="helpwrap"><div class="card" id="help" style="text-align:left;transform:none"></div></div>
+
+<footer id="bottombar">
+  <div id="controls"><b>Mouse</b> aim · <b>hold SPACE / click</b> cast &amp; reel · <b>SPACE</b> strike · <b>1–7</b> shop · <b>B</b> species book · <b>H</b> help · <b>M</b> mute · <b>R</b> restart</div>
+  <div id="counts">12 SPECIES · 4 LURES · 3 RODS · 5 WEATHERS · 7 DAYS</div>
+</footer>
+<p id="status" role="status" aria-live="polite"></p>
+
+<script src="./vendor/three.min.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
